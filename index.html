@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>うたペン字 — 好きな曲でペン字練習</title>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;700&family=Zen+Kaku+Gothic+New:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1410;
+    --paper: #faf8f4;
+    --paper2: #f3f0e8;
+    --accent: #7c4f2a;
+    --accent2: #c49a6c;
+    --muted: #9a8e82;
+    --cell: clamp(42px, 12vw, 54px);
+    --radius: 12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Zen Kaku Gothic New', sans-serif;
+    min-height: 100vh;
+    padding-bottom: 3rem;
+  }
+
+  header {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 1.2rem 1.5rem 1rem;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  header h1 {
+    font-family: 'Shippori Mincho', serif;
+    font-size: clamp(1.1rem, 5vw, 1.5rem);
+    font-weight: 700;
+    letter-spacing: 0.1em;
+  }
+  header p {
+    font-size: 0.72rem;
+    color: var(--accent2);
+    margin-top: 2px;
+    letter-spacing: 0.05em;
+  }
+
+  .input-section {
+    padding: 1.5rem 1.2rem 1rem;
+    background: var(--paper2);
+    border-bottom: 1px solid #ddd8cc;
+  }
+
+  .field { margin-bottom: 1rem; }
+  .field label {
+    display: block;
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    margin-bottom: 0.4rem;
+  }
+  .field input, .field textarea {
+    width: 100%;
+    background: var(--paper);
+    border: 1.5px solid #d4cfc5;
+    border-radius: var(--radius);
+    padding: 0.65rem 0.9rem;
+    font-family: 'Zen Kaku Gothic New', sans-serif;
+    font-size: 1rem;
+    color: var(--ink);
+    outline: none;
+    transition: border-color 0.2s;
+    -webkit-appearance: none;
+  }
+  .field input:focus, .field textarea:focus { border-color: var(--accent); }
+  .field textarea { min-height: 70px; resize: none; line-height: 1.7; }
+
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
+
+  .generate-btn {
+    width: 100%;
+    background: var(--ink);
+    color: var(--paper);
+    border: none;
+    border-radius: var(--radius);
+    padding: 0.85rem;
+    font-family: 'Shippori Mincho', serif;
+    font-size: 1.05rem;
+    letter-spacing: 0.12em;
+    cursor: pointer;
+    margin-top: 0.5rem;
+    transition: background 0.2s, transform 0.1s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .generate-btn:active { transform: scale(0.98); background: #3a2e26; }
+
+  .sheet-area { padding: 1.2rem 1rem; }
+
+  .sheet-card {
+    background: white;
+    border-radius: var(--radius);
+    border: 1px solid #e0dbd0;
+    overflow: hidden;
+    margin-bottom: 1rem;
+  }
+
+  .sheet-header {
+    padding: 0.9rem 1.1rem 0.7rem;
+    border-bottom: 1px solid #eee8dc;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+  .sheet-header .htitle {
+    font-family: 'Shippori Mincho', serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+  .sheet-header .hsong {
+    font-size: 0.68rem;
+    color: var(--muted);
+    text-align: right;
+    max-width: 55%;
+    line-height: 1.4;
+  }
+
+  .sheet-body { padding: 1rem 0.8rem 1.2rem; }
+
+  .line-block { margin-bottom: 1.6rem; }
+  .line-label {
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-bottom: 0.5rem;
+    letter-spacing: 0.04em;
+    padding-left: 2px;
+  }
+
+  .cells-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  /* 1文字ぶんの縦4マス */
+  .char-group {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .cell {
+    width: var(--cell);
+    height: var(--cell);
+    border: 1px solid #b0a89a;
+    position: relative;
+    background: white;
+  }
+  /* 縦並びで上の枠を消して二重線を防ぐ */
+  .char-group .cell + .cell { border-top: none; }
+
+
+  /* 4マス目：空白（枠なし・破線のみ） */
+  .cell.free {
+    border: none;
+    border-top: 1px dashed #ccc5bb;
+  }
+  .cell.free::before, .cell.free::after { display: none; }
+
+  /* お手本文字（薄い） */
+  .sample-char {
+    font-family: 'Shippori Mincho', serif;
+    font-size: calc(var(--cell) * 0.68);
+    color: rgba(26,20,16,0.16);
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    line-height: 1;
+    z-index: 1;
+  }
+
+
+  .print-btn {
+    width: 100%;
+    background: transparent;
+    border: 1.5px solid var(--ink);
+    border-radius: var(--radius);
+    padding: 0.75rem;
+    font-family: 'Zen Kaku Gothic New', sans-serif;
+    font-size: 0.9rem;
+    color: var(--ink);
+    cursor: pointer;
+    letter-spacing: 0.06em;
+    transition: background 0.2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .print-btn:active { background: var(--paper2); }
+
+  .empty-state {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: var(--muted);
+  }
+  .empty-state .icon {
+    font-size: 2.5rem;
+    margin-bottom: 0.8rem;
+    font-family: 'Shippori Mincho', serif;
+    opacity: 0.3;
+  }
+  .empty-state p { font-size: 0.85rem; line-height: 1.7; }
+
+  footer {
+    text-align: center;
+    padding: 1rem;
+    font-size: 0.68rem;
+    color: var(--muted);
+    border-top: 1px solid #e8e2d8;
+    margin-top: 1rem;
+  }
+
+  @media print {
+    header, .input-section, .print-btn, footer, .legend { display: none !important; }
+    body { background: white; }
+    .sheet-area { padding: 0; }
+    .sheet-card { border: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>うたペン字</h1>
+  <p>好きな曲で、丁寧な字を。</p>
+</header>
+
+<div class="input-section">
+  <div class="field">
+    <label>タイトル（任意）</label>
+    <input type="text" id="sheet-title" placeholder="例：今月の練習、推しの曲など">
+  </div>
+  <div class="field">
+    <label>練習したい歌詞を自分で入力（1行ずつ）</label>
+    <textarea id="lyrics" placeholder="例：逃げ出したい夜に&#10;きみの声が聴こえた"></textarea>
+  </div>
+  <button class="generate-btn" onclick="generate()">練習シートを作る</button>
+</div>
+
+<div class="sheet-area" id="sheet-area">
+  <div class="empty-state">
+    <div class="icon">筆</div>
+    <p>歌詞を入力して<br>「練習シートを作る」を押してください</p>
+  </div>
+</div>
+
+<footer>うたペン字 — 無料でご利用いただけます</footer>
+
+<script>
+function generate() {
+  const lyrics     = document.getElementById('lyrics').value.trim();
+  const sheetTitle = document.getElementById('sheet-title').value.trim();
+  const area      = document.getElementById('sheet-area');
+
+  if (!lyrics) {
+    area.innerHTML = '<div class="empty-state"><div class="icon">筆</div><p>歌詞を入力してください</p></div>';
+    return;
+  }
+
+  const lines = lyrics.split('\n').filter(l => l.trim());
+  let html = '';
+
+  html += '<div class="sheet-card">';
+  html += '<div class="sheet-header">';
+  html += '<div class="htitle">ペン字練習シート</div>';
+  if (sheetTitle) {
+    html += `<div class="hsong">${esc(sheetTitle)}</div>`;
+  }
+  html += '</div>';
+  html += '<div class="sheet-body">';
+
+  lines.forEach(line => {
+    const chars = [...line.trim()].filter(c => c.trim());
+    if (!chars.length) return;
+
+    html += '<div class="line-block">';
+    html += `<div class="line-label">${esc(line.trim())}</div>`;
+    html += '<div class="cells-row">';
+
+    chars.forEach(ch => {
+      const e = esc(ch);
+      html += '<div class="char-group">';
+      const guide = `<svg style="position:absolute;inset:0;width:100%;height:100%;overflow:visible;" xmlns="http://www.w3.org/2000/svg"><line x1="50%" y1="0" x2="50%" y2="100%" stroke="#d8d2cb" stroke-width="0.8"/><line x1="0" y1="50%" x2="100%" y2="50%" stroke="#d8d2cb" stroke-width="0.8"/></svg>`;
+      // 1マス目：なぞり
+      html += `<div class="cell">${guide}<div class="sample-char">${e}</div></div>`;
+      // 2マス目：なぞり
+      html += `<div class="cell">${guide}<div class="sample-char">${e}</div></div>`;
+      // 3マス目：ガイドのみ
+      html += `<div class="cell">${guide}</div>`;
+      // 4マス目：ガイドのみ
+      html += `<div class="cell">${guide}</div>`;
+      html += '</div>';
+    });
+
+    html += '</div></div>';
+  });
+
+  html += '</div></div>';
+  html += '<button class="print-btn" onclick="window.print()">印刷 / PDFで保存</button>';
+
+  area.innerHTML = html;
+  area.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function esc(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+</script>
+</body>
+</html>
